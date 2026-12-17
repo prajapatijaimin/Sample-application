@@ -1,0 +1,1345 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>DayFlow — Daily Companion</title>
+
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+          },
+          colors: {
+            surface: {
+              dark: '#0f172a',
+              card: '#1e293b',
+              light: '#f8fafc',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Base reset & mobile polish */
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      overscroll-behavior-y: none;
+    }
+
+    /* Tabular numbers for timers & currency */
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Smooth view fade-in animation */
+    @keyframes viewFadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .view-animate {
+      animation: viewFadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Bottom sheet slide-up animation */
+    @keyframes sheetSlideUp {
+      from {
+        transform: translateY(100%);
+      }
+      to {
+        transform: translateY(0);
+      }
+    }
+    .sheet-animate {
+      animation: sheetSlideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Subtle checkbox pop */
+    @keyframes checkPop {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.18); }
+      100% { transform: scale(1); }
+    }
+    .check-pop {
+      animation: checkPop 0.22s ease-out;
+    }
+
+    /* SVG Ring smooth transition */
+    .progress-ring-circle {
+      transition: stroke-dashoffset 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+      transform: rotate(-90deg);
+      transform-origin: 50% 50%;
+    }
+
+    /* Hide scrollbars cleanly */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="bg-slate-200 dark:bg-slate-950 text-slate-900 dark:text-slate-100 min-h-[100dvh] flex justify-center sm:py-6 sm:px-4 transition-colors duration-300">
+
+  <!-- Mobile App Shell Container -->
+  <div id="app-shell" class="relative w-full max-w-[430px] min-h-[100dvh] sm:min-h-[820px] sm:max-h-[860px] bg-slate-50 dark:bg-slate-900 sm:rounded-[2.25rem] sm:shadow-2xl sm:border sm:border-slate-300/70 dark:sm:border-slate-800 flex flex-col overflow-hidden transition-colors duration-300">
+
+    <!-- Sticky Top Header -->
+    <header class="sticky top-0 z-20 px-5 pt-5 pb-3.5 bg-slate-50/85 dark:bg-slate-900/85 backdrop-blur-md border-b border-slate-200/70 dark:border-slate-800/80 flex items-center justify-between">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="inline-flex items-center justify-center w-7 h-7 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-sm shadow-indigo-500/30">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+            </svg>
+          </span>
+          <h1 class="text-xl font-extrabold tracking-tight text-slate-900 dark:text-white">DayFlow</h1>
+        </div>
+        <p id="header-date" class="text-xs font-medium text-slate-500 dark:text-slate-400 mt-0.5 pl-9"></p>
+      </div>
+
+      <!-- Theme Toggle Button -->
+      <button id="theme-toggle" aria-label="Toggle Light/Dark Mode" class="w-11 h-11 rounded-2xl bg-slate-200/70 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700/80 flex items-center justify-center text-slate-700 dark:text-amber-300 transition active:scale-95">
+        <!-- Sun Icon (shown in dark mode) -->
+        <svg id="icon-sun" class="w-5 h-5 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="4"></circle>
+          <path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"></path>
+        </svg>
+        <!-- Moon Icon (shown in light mode) -->
+        <svg id="icon-moon" class="w-5 h-5 block dark:hidden text-indigo-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"></path>
+        </svg>
+      </button>
+    </header>
+
+    <!-- Main Scrollable Content Area -->
+    <main class="flex-1 overflow-y-auto no-scrollbar px-5 pt-4 pb-28">
+
+      <!-- ==================== TAB 1: TASKS ==================== -->
+      <section id="tab-tasks" class="tab-view view-animate space-y-5">
+        <!-- Overdue Warning Banner (shown dynamically when incomplete tasks are past due) -->
+        <div id="overdue-banner" class="hidden rounded-2xl p-3.5 bg-rose-50 dark:bg-rose-500/15 border border-rose-200 dark:border-rose-500/40 flex items-center justify-between gap-3 shadow-xs">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="w-8 h-8 rounded-xl bg-rose-500 text-white flex items-center justify-center flex-shrink-0 shadow-sm shadow-rose-500/30">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"></path>
+              </svg>
+            </span>
+            <div class="min-w-0">
+              <p id="overdue-banner-text" class="text-xs font-bold text-rose-700 dark:text-rose-300 truncate">Warning: 1 task missed deadline!</p>
+              <p class="text-[11px] text-rose-600/80 dark:text-rose-300/75">Tap to review overdue items</p>
+            </div>
+          </div>
+          <button id="overdue-banner-btn" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-bold flex-shrink-0 transition active:scale-95">
+            View Overdue
+          </button>
+        </div>
+
+        <!-- Tasks Progress Summary Card -->
+        <div class="rounded-3xl p-5 bg-white dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700/60 shadow-sm flex items-center justify-between gap-4">
+          <div class="space-y-1">
+            <span class="text-xs font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Daily Progress</span>
+            <h2 id="tasks-progress-title" class="text-2xl font-bold text-slate-900 dark:text-white tabular-nums">0 of 0 done</h2>
+            <p id="tasks-status-msg" class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">Let's make today count.</p>
+          </div>
+          <!-- Animated Circular Progress Ring -->
+          <div class="relative w-20 h-20 flex-shrink-0 flex items-center justify-center">
+            <svg class="w-20 h-20" viewBox="0 0 80 80">
+              <circle cx="40" cy="40" r="32" fill="none" stroke-width="7" class="stroke-slate-200 dark:stroke-slate-700"></circle>
+              <circle id="tasks-ring" cx="40" cy="40" r="32" fill="none" stroke-width="7" stroke-linecap="round"
+                class="stroke-indigo-500 progress-ring-circle"
+                stroke-dasharray="201.06" stroke-dashoffset="201.06"></circle>
+            </svg>
+            <span id="tasks-percent" class="absolute text-sm font-bold text-slate-900 dark:text-white tabular-nums">0%</span>
+          </div>
+        </div>
+
+        <!-- Category Filter Pills -->
+        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5" id="task-filters">
+          <button data-filter="All" class="task-filter-btn px-4 py-2 rounded-2xl text-xs font-semibold transition whitespace-nowrap">All</button>
+          <button data-filter="Overdue" class="task-filter-btn px-4 py-2 rounded-2xl text-xs font-semibold transition whitespace-nowrap inline-flex items-center gap-1.5">
+            <span>Overdue</span>
+            <span id="overdue-filter-badge" class="hidden px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-500 text-white leading-none">0</span>
+          </button>
+          <button data-filter="Study" class="task-filter-btn px-4 py-2 rounded-2xl text-xs font-semibold transition whitespace-nowrap">Study</button>
+          <button data-filter="Work" class="task-filter-btn px-4 py-2 rounded-2xl text-xs font-semibold transition whitespace-nowrap">Work</button>
+          <button data-filter="Personal" class="task-filter-btn px-4 py-2 rounded-2xl text-xs font-semibold transition whitespace-nowrap">Personal</button>
+        </div>
+
+        <!-- Task List Container -->
+        <div id="task-list" class="space-y-3"></div>
+      </section>
+
+      <!-- ==================== TAB 2: FOCUS ==================== -->
+      <section id="tab-focus" class="tab-view hidden view-animate space-y-5">
+        <!-- Mode Toggle Pills (Focus / Short Break) -->
+        <div class="p-1.5 rounded-2xl bg-slate-200/80 dark:bg-slate-800 grid grid-cols-2 gap-1.5">
+          <button id="mode-focus-btn" class="py-2.5 rounded-xl text-xs font-bold transition">Focus</button>
+          <button id="mode-break-btn" class="py-2.5 rounded-xl text-xs font-bold transition">Short Break</button>
+        </div>
+
+        <!-- Center Timer Card -->
+        <div class="rounded-3xl p-6 bg-white dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700/60 shadow-sm flex flex-col items-center">
+          <!-- Preset Chips -->
+          <div class="flex items-center gap-2 mb-5">
+            <button data-preset="25-5" class="preset-chip px-3.5 py-1.5 rounded-full text-xs font-semibold transition">25 / 5 min</button>
+            <button data-preset="50-10" class="preset-chip px-3.5 py-1.5 rounded-full text-xs font-semibold transition">50 / 10 min</button>
+          </div>
+
+          <!-- Large SVG Countdown Ring -->
+          <div class="relative w-56 h-56 flex items-center justify-center">
+            <svg class="w-56 h-56" viewBox="0 0 220 220">
+              <circle cx="110" cy="110" r="96" fill="none" stroke-width="10" class="stroke-slate-200 dark:stroke-slate-700/80"></circle>
+              <circle id="timer-ring" cx="110" cy="110" r="96" fill="none" stroke-width="10" stroke-linecap="round"
+                class="stroke-indigo-500 progress-ring-circle"
+                stroke-dasharray="603.19" stroke-dashoffset="0"></circle>
+            </svg>
+            <div class="absolute inset-0 flex flex-col items-center justify-center">
+              <span id="timer-display" class="text-5xl font-extrabold tracking-tight text-slate-900 dark:text-white tabular-nums">25:00</span>
+              <span id="timer-label" class="text-xs font-semibold uppercase tracking-widest text-slate-400 mt-1.5">Focus Session</span>
+            </div>
+          </div>
+
+          <!-- Timer Controls -->
+          <div class="flex items-center gap-3 mt-6 w-full justify-center">
+            <button id="timer-reset-btn" aria-label="Reset Timer" class="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-700/80 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center transition active:scale-95">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+              </svg>
+            </button>
+            <button id="timer-toggle-btn" class="flex-1 max-w-[180px] h-12 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm shadow-lg shadow-indigo-500/30 flex items-center justify-center gap-2 transition active:scale-95">
+              <svg id="icon-play" class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+              <svg id="icon-pause" class="w-5 h-5 hidden" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+              <span id="timer-toggle-text">Start Focus</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Daily Focus Stats Card -->
+        <div class="rounded-3xl p-5 bg-white dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700/60 shadow-sm grid grid-cols-2 divide-x divide-slate-200 dark:divide-slate-700/70">
+          <div class="pr-4">
+            <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Sessions Today</p>
+            <p id="focus-sessions-count" class="text-2xl font-extrabold text-slate-900 dark:text-white mt-1 tabular-nums">0</p>
+          </div>
+          <div class="pl-5">
+            <p class="text-xs font-medium text-slate-500 dark:text-slate-400">Total Focus Time</p>
+            <p id="focus-minutes-count" class="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-1 tabular-nums">0 min</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: BUDGET ==================== -->
+      <section id="tab-budget" class="tab-view hidden view-animate space-y-5">
+        <!-- Weekly Budget Summary Card -->
+        <div class="rounded-3xl p-5 bg-white dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700/60 shadow-sm space-y-4">
+          <div class="flex items-start justify-between">
+            <div>
+              <span class="text-xs font-semibold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Weekly Spending</span>
+              <div class="flex items-baseline gap-2 mt-1">
+                <h2 id="budget-spent" class="text-3xl font-extrabold text-slate-900 dark:text-white tabular-nums">£0.00</h2>
+                <span id="budget-target-label" class="text-xs font-medium text-slate-500 dark:text-slate-400 tabular-nums">of £120.00</span>
+              </div>
+            </div>
+            <!-- Edit Weekly Target Button -->
+            <button id="edit-budget-btn" aria-label="Edit Weekly Budget Target" class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-700/80 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center transition active:scale-95">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path>
+              </svg>
+            </button>
+          </div>
+
+          <!-- Animated Color-Coded Progress Bar -->
+          <div class="space-y-2">
+            <div class="w-full h-3 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+              <div id="budget-progress-bar" class="h-full rounded-full bg-emerald-500 transition-all duration-500" style="width: 0%"></div>
+            </div>
+            <div class="flex items-center justify-between text-xs font-medium">
+              <span id="budget-remaining" class="text-slate-600 dark:text-slate-300 tabular-nums">£120.00 remaining</span>
+              <span id="budget-percent" class="text-slate-500 dark:text-slate-400 tabular-nums">0%</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Category Breakdown Card -->
+        <div class="rounded-3xl p-5 bg-white dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700/60 shadow-sm space-y-3.5">
+          <h3 class="text-sm font-bold text-slate-900 dark:text-white">Category Breakdown</h3>
+          <div id="budget-breakdown" class="space-y-3"></div>
+        </div>
+
+        <!-- Recent Expenses List -->
+        <div class="space-y-3">
+          <h3 class="text-sm font-bold text-slate-900 dark:text-white px-1">Recent Expenses</h3>
+          <div id="expense-list" class="space-y-2.5"></div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Context-Aware Floating Action Button (+) -->
+    <button id="fab-btn" aria-label="Add Item" class="absolute bottom-24 right-5 z-20 w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 hover:from-indigo-400 hover:to-violet-500 text-white shadow-xl shadow-indigo-500/35 flex items-center justify-center transition-all duration-200 active:scale-90">
+      <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14m-7-7h14"></path>
+      </svg>
+    </button>
+
+    <!-- Fixed Bottom Navigation Bar -->
+    <nav class="absolute bottom-0 inset-x-0 z-20 bg-white/90 dark:bg-slate-900/90 backdrop-blur-lg border-t border-slate-200/80 dark:border-slate-800 px-4 py-2.5 pb-4 sm:pb-3">
+      <div class="grid grid-cols-3 gap-2">
+        <!-- Tasks Tab -->
+        <button data-tab="tasks" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl transition">
+          <svg class="w-6 h-6 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+          </svg>
+          <span class="text-[11px] font-semibold">Tasks</span>
+        </button>
+
+        <!-- Focus Tab -->
+        <button data-tab="focus" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl transition">
+          <svg class="w-6 h-6 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+          </svg>
+          <span class="text-[11px] font-semibold">Focus</span>
+        </button>
+
+        <!-- Budget Tab -->
+        <button data-tab="budget" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl transition">
+          <svg class="w-6 h-6 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"></path>
+          </svg>
+          <span class="text-[11px] font-semibold">Budget</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- ==================== MODAL: QUICK ADD TASK ==================== -->
+    <div id="modal-task" class="modal-overlay hidden absolute inset-0 z-40 bg-slate-950/60 backdrop-blur-xs flex items-end">
+      <div class="sheet-animate w-full rounded-t-3xl bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 p-6 space-y-5 shadow-2xl">
+        <div class="flex items-center justify-between">
+          <h3 class="text-lg font-bold text-slate-900 dark:text-white">New Task</h3>
+          <button class="close-modal w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 flex items-center justify-center">✕</button>
+        </div>
+
+        <form id="form-task" class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">What needs to be done?</label>
+            <input id="input-task-title" type="text" required placeholder="e.g., Review lecture notes"
+              class="w-full px-4 py-3.5 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-indigo-500 focus:outline-none text-sm text-slate-900 dark:text-white" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2">Category</label>
+            <div class="grid grid-cols-3 gap-2" id="task-cat-picker">
+              <button type="button" data-cat="Study" class="task-cat-chip py-2.5 rounded-2xl text-xs font-semibold border transition">Study</button>
+              <button type="button" data-cat="Work" class="task-cat-chip py-2.5 rounded-2xl text-xs font-semibold border transition">Work</button>
+              <button type="button" data-cat="Personal" class="task-cat-chip py-2.5 rounded-2xl text-xs font-semibold border transition">Personal</button>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">Deadline (Optional)</label>
+            <input id="input-task-deadline" type="datetime-local"
+              class="w-full px-4 py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-indigo-500 focus:outline-none text-xs font-semibold text-slate-900 dark:text-white" />
+            <div class="flex flex-wrap gap-1.5 mt-2" id="deadline-quick-picks">
+              <button type="button" data-quick="1m" class="px-2.5 py-1.5 rounded-xl bg-rose-100 dark:bg-rose-500/20 text-rose-700 dark:text-rose-300 text-[11px] font-semibold hover:opacity-90 transition">+1 min (Test)</button>
+              <button type="button" data-quick="1h" class="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[11px] font-semibold hover:bg-slate-200 dark:hover:bg-slate-700 transition">+1 Hour</button>
+              <button type="button" data-quick="tonight" class="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[11px] font-semibold hover:bg-slate-200 dark:hover:bg-slate-700 transition">Tonight 8 PM</button>
+              <button type="button" data-quick="tomorrow" class="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[11px] font-semibold hover:bg-slate-200 dark:hover:bg-slate-700 transition">Tomorrow</button>
+              <button type="button" data-quick="none" class="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 text-[11px] font-semibold hover:bg-slate-200 dark:hover:bg-slate-700 transition">None</button>
+            </div>
+          </div>
+
+          <button type="submit" class="w-full py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm shadow-lg shadow-indigo-500/25 transition active:scale-98">
+            Add Task
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL: QUICK ADD EXPENSE ==================== -->
+    <div id="modal-expense" class="modal-overlay hidden absolute inset-0 z-40 bg-slate-950/60 backdrop-blur-xs flex items-end">
+      <div class="sheet-animate w-full rounded-t-3xl bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 p-6 space-y-5 shadow-2xl">
+        <div class="flex items-center justify-between">
+          <h3 class="text-lg font-bold text-slate-900 dark:text-white">Log Expense</h3>
+          <button class="close-modal w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 flex items-center justify-center">✕</button>
+        </div>
+
+        <form id="form-expense" class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">Amount (£ GBP)</label>
+            <div class="relative">
+              <span class="absolute left-4 top-1/2 -translate-y-1/2 text-lg font-bold text-slate-400">£</span>
+              <input id="input-expense-amount" type="number" step="0.01" min="0.01" required placeholder="0.00"
+                class="w-full pl-9 pr-4 py-3.5 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-emerald-500 focus:outline-none text-lg font-bold text-slate-900 dark:text-white tabular-nums" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">Description</label>
+            <input id="input-expense-desc" type="text" required placeholder="e.g., Pret coffee & sandwich"
+              class="w-full px-4 py-3.5 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-emerald-500 focus:outline-none text-sm text-slate-900 dark:text-white" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2">Category</label>
+            <div class="grid grid-cols-2 gap-2" id="expense-cat-picker">
+              <button type="button" data-cat="Food" class="expense-cat-chip py-2.5 rounded-2xl text-xs font-semibold border transition">☕ Food</button>
+              <button type="button" data-cat="Transit" class="expense-cat-chip py-2.5 rounded-2xl text-xs font-semibold border transition">🚇 Transit</button>
+              <button type="button" data-cat="Groceries" class="expense-cat-chip py-2.5 rounded-2xl text-xs font-semibold border transition">🛒 Groceries</button>
+              <button type="button" data-cat="Other" class="expense-cat-chip py-2.5 rounded-2xl text-xs font-semibold border transition">✨ Other</button>
+            </div>
+          </div>
+
+          <button type="submit" class="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-lg shadow-emerald-500/25 transition active:scale-98">
+            Save Expense
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL: EDIT WEEKLY BUDGET ==================== -->
+    <div id="modal-budget-target" class="modal-overlay hidden absolute inset-0 z-40 bg-slate-950/60 backdrop-blur-xs flex items-end">
+      <div class="sheet-animate w-full rounded-t-3xl bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 p-6 space-y-5 shadow-2xl">
+        <div class="flex items-center justify-between">
+          <h3 class="text-lg font-bold text-slate-900 dark:text-white">Weekly Budget Target</h3>
+          <button class="close-modal w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 flex items-center justify-center">✕</button>
+        </div>
+
+        <form id="form-budget-target" class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">Weekly Limit (£ GBP)</label>
+            <div class="relative">
+              <span class="absolute left-4 top-1/2 -translate-y-1/2 text-lg font-bold text-slate-400">£</span>
+              <input id="input-budget-target" type="number" step="1" min="10" required
+                class="w-full pl-9 pr-4 py-3.5 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-indigo-500 focus:outline-none text-lg font-bold text-slate-900 dark:text-white tabular-nums" />
+            </div>
+          </div>
+
+          <button type="submit" class="w-full py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm shadow-lg shadow-indigo-500/25 transition active:scale-98">
+            Update Limit
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Subtle In-App Toast Notification -->
+    <div id="toast" class="pointer-events-none opacity-0 translate-y-2 transition-all duration-300 absolute top-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-semibold shadow-xl whitespace-nowrap">
+      Notification
+    </div>
+
+  </div>
+
+  <!-- ==================== APPLICATION LOGIC ==================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      // ---------- Constants & Storage Keys ----------
+      const STORAGE_KEY = 'dayflow_state_v1';
+      const todayKey = new Date().toISOString().slice(0, 10);
+
+      // Helper to generate ISO timestamps relative to now for starter tasks
+      function offsetMinutesISO(mins) {
+        return new Date(Date.now() + mins * 60000).toISOString();
+      }
+
+      // Default seed data for first-time visitors (1 completed, 1 upcoming, 1 overdue)
+      const DEFAULT_STATE = {
+        theme: 'dark',
+        activeTab: 'tasks',
+        taskFilter: 'All',
+        tasks: [
+          { id: 't1', title: 'Submit project brief to team', category: 'Work', completed: false, deadline: offsetMinutesISO(-45), overdueNotified: true },
+          { id: 't2', title: 'Review Chapter 4 lecture notes', category: 'Study', completed: false, deadline: offsetMinutesISO(180), overdueNotified: false },
+          { id: 't3', title: 'Morning stretch & hydration', category: 'Personal', completed: true, deadline: null, overdueNotified: false }
+        ],
+        focus: {
+          date: todayKey,
+          sessionsToday: 2,
+          minutesToday: 50
+        },
+        budgetLimit: 120,
+        expenses: [
+          { id: 'e1', desc: 'Tesco Express weekly essentials', amount: 24.60, category: 'Groceries', time: 'Today, 12:15' },
+          { id: 'e2', desc: 'Tube & bus daily cap', amount: 8.50, category: 'Transit', time: 'Today, 09:05' },
+          { id: 'e3', desc: 'Flat white & croissant', amount: 6.40, category: 'Food', time: 'Yesterday, 16:40' }
+        ]
+      };
+
+      // ---------- State Management ----------
+      let state = loadState();
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return structuredClone(DEFAULT_STATE);
+          const parsed = JSON.parse(raw);
+          // Reset daily focus stats if it's a new day
+          if (!parsed.focus || parsed.focus.date !== todayKey) {
+            parsed.focus = { date: todayKey, sessionsToday: 0, minutesToday: 0 };
+          }
+          return { ...structuredClone(DEFAULT_STATE), ...parsed };
+        } catch (err) {
+          console.error('Failed to load state:', err);
+          return structuredClone(DEFAULT_STATE);
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          console.error('Failed to save state:', err);
+        }
+      }
+
+      // ---------- UI Helpers ----------
+      let toastTimer = null;
+      function showToast(message, isWarning = false) {
+        const toast = document.getElementById('toast');
+        toast.textContent = message;
+        toast.classList.remove(
+          'opacity-0', 'translate-y-2',
+          'bg-slate-900', 'dark:bg-white', 'text-white', 'dark:text-slate-900',
+          'bg-rose-600', 'text-white'
+        );
+        if (isWarning) {
+          toast.classList.add('bg-rose-600', 'text-white');
+        } else {
+          toast.classList.add('bg-slate-900', 'dark:bg-white', 'text-white', 'dark:text-slate-900');
+        }
+        toast.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toast.classList.add('opacity-0', 'translate-y-2');
+          toast.classList.remove('opacity-100', 'translate-y-0');
+        }, isWarning ? 3500 : 2200);
+      }
+
+      // Subtle Web Audio alert tone for missed deadlines
+      function playWarningTone() {
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          const ctx = new AudioCtx();
+          const freqs = [440, 349.23]; // A4 -> F4 gentle alert
+          freqs.forEach((freq, i) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(freq, ctx.currentTime + i * 0.16);
+            gain.gain.setValueAtTime(0.001, ctx.currentTime + i * 0.16);
+            gain.gain.exponentialRampToValueAtTime(0.14, ctx.currentTime + i * 0.16 + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.16 + 0.32);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(ctx.currentTime + i * 0.16);
+            osc.stop(ctx.currentTime + i * 0.16 + 0.35);
+          });
+        } catch (err) {
+          // Ignore audio errors if blocked
+        }
+      }
+
+      function formatDateHeader() {
+        const now = new Date();
+        const formatted = now.toLocaleDateString('en-GB', {
+          weekday: 'long',
+          day: 'numeric',
+          month: 'short'
+        });
+        document.getElementById('header-date').textContent = formatted;
+      }
+
+      // ---------- Theme Handling ----------
+      function applyTheme() {
+        const html = document.documentElement;
+        if (state.theme === 'dark') {
+          html.classList.add('dark');
+        } else {
+          html.classList.remove('dark');
+        }
+      }
+
+      document.getElementById('theme-toggle').addEventListener('click', () => {
+        state.theme = state.theme === 'dark' ? 'light' : 'dark';
+        applyTheme();
+        saveState();
+      });
+
+      // ---------- Navigation & Tabs ----------
+      const navBtns = document.querySelectorAll('.nav-btn');
+      const tabViews = {
+        tasks: document.getElementById('tab-tasks'),
+        focus: document.getElementById('tab-focus'),
+        budget: document.getElementById('tab-budget')
+      };
+      const fabBtn = document.getElementById('fab-btn');
+
+      function switchTab(tabName) {
+        state.activeTab = tabName;
+        saveState();
+
+        // Toggle views
+        Object.entries(tabViews).forEach(([key, el]) => {
+          if (key === tabName) {
+            el.classList.remove('hidden');
+            // Re-trigger animation
+            el.classList.remove('view-animate');
+            void el.offsetWidth;
+            el.classList.add('view-animate');
+          } else {
+            el.classList.add('hidden');
+          }
+        });
+
+        // Update nav button styles
+        navBtns.forEach(btn => {
+          const isActive = btn.dataset.tab === tabName;
+          btn.classList.toggle('text-indigo-600', isActive);
+          btn.classList.toggle('dark:text-indigo-400', isActive);
+          btn.classList.toggle('bg-indigo-50', isActive);
+          btn.classList.toggle('dark:bg-indigo-500/15', isActive);
+          btn.classList.toggle('text-slate-400', !isActive);
+          btn.classList.toggle('dark:text-slate-500', !isActive);
+        });
+
+        // Context-aware FAB visibility
+        if (tabName === 'focus') {
+          fabBtn.classList.add('scale-0', 'opacity-0', 'pointer-events-none');
+        } else {
+          fabBtn.classList.remove('scale-0', 'opacity-0', 'pointer-events-none');
+        }
+      }
+
+      navBtns.forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      // ---------- Modals ----------
+      function openModal(id) {
+        document.getElementById(id).classList.remove('hidden');
+      }
+
+      function closeAllModals() {
+        document.querySelectorAll('.modal-overlay').forEach(m => m.classList.add('hidden'));
+      }
+
+      document.querySelectorAll('.close-modal').forEach(btn => {
+        btn.addEventListener('click', closeAllModals);
+      });
+
+      document.querySelectorAll('.modal-overlay').forEach(overlay => {
+        overlay.addEventListener('click', (e) => {
+          if (e.target === overlay) closeAllModals();
+        });
+      });
+
+      fabBtn.addEventListener('click', () => {
+        if (state.activeTab === 'tasks') {
+          openModal('modal-task');
+          setTimeout(() => document.getElementById('input-task-title').focus(), 100);
+        } else if (state.activeTab === 'budget') {
+          openModal('modal-expense');
+          setTimeout(() => document.getElementById('input-expense-amount').focus(), 100);
+        }
+      });
+
+      // ============================================================
+      // TAB 1: TASKS (WITH DEADLINE & MISSED DEADLINE WARNINGS)
+      // ============================================================
+      const TASK_CAT_STYLES = {
+        Study: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300',
+        Work: 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300',
+        Personal: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300'
+      };
+
+      let selectedTaskCategory = 'Study';
+
+      function isTaskOverdue(task) {
+        if (!task || task.completed || !task.deadline) return false;
+        return new Date(task.deadline).getTime() < Date.now();
+      }
+
+      function formatDeadlineLabel(isoStr) {
+        if (!isoStr) return '';
+        const d = new Date(isoStr);
+        if (isNaN(d.getTime())) return '';
+        const now = new Date();
+        const isToday = d.toDateString() === now.toDateString();
+        const tomorrow = new Date(now);
+        tomorrow.setDate(now.getDate() + 1);
+        const isTomorrow = d.toDateString() === tomorrow.toDateString();
+        const timeStr = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+        if (isToday) return `Today, ${timeStr}`;
+        if (isTomorrow) return `Tomorrow, ${timeStr}`;
+        const dateStr = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+        return `${dateStr}, ${timeStr}`;
+      }
+
+      function formatOverdueAgo(isoStr) {
+        const diffMs = Math.max(0, Date.now() - new Date(isoStr).getTime());
+        const mins = Math.floor(diffMs / 60000);
+        if (mins < 1) return 'Just missed';
+        if (mins < 60) return `${mins}m overdue`;
+        const hrs = Math.floor(mins / 60);
+        const remMins = mins % 60;
+        if (hrs < 24) return remMins > 0 ? `${hrs}h ${remMins}m overdue` : `${hrs}h overdue`;
+        const days = Math.floor(hrs / 24);
+        return `${days}d overdue`;
+      }
+
+      function toDateTimeLocalValue(date) {
+        const pad = n => String(n).padStart(2, '0');
+        return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+      }
+
+      // Quick-pick deadline buttons in Add Task modal
+      document.getElementById('deadline-quick-picks').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-quick]');
+        if (!btn) return;
+        const input = document.getElementById('input-task-deadline');
+        const mode = btn.dataset.quick;
+        const d = new Date();
+        if (mode === '1m') {
+          d.setMinutes(d.getMinutes() + 1);
+          input.value = toDateTimeLocalValue(d);
+        } else if (mode === '1h') {
+          d.setHours(d.getHours() + 1);
+          input.value = toDateTimeLocalValue(d);
+        } else if (mode === 'tonight') {
+          d.setHours(20, 0, 0, 0);
+          if (d.getTime() <= Date.now()) d.setDate(d.getDate() + 1);
+          input.value = toDateTimeLocalValue(d);
+        } else if (mode === 'tomorrow') {
+          d.setDate(d.getDate() + 1);
+          d.setHours(10, 0, 0, 0);
+          input.value = toDateTimeLocalValue(d);
+        } else if (mode === 'none') {
+          input.value = '';
+        }
+      });
+
+      document.getElementById('overdue-banner-btn').addEventListener('click', () => {
+        state.taskFilter = 'Overdue';
+        saveState();
+        renderTasks();
+      });
+
+      function updateTaskCategoryChips() {
+        document.querySelectorAll('.task-cat-chip').forEach(chip => {
+          const active = chip.dataset.cat === selectedTaskCategory;
+          chip.className = `task-cat-chip py-2.5 rounded-2xl text-xs font-semibold border transition ${
+            active
+              ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+              : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-transparent'
+          }`;
+        });
+      }
+
+      document.querySelectorAll('.task-cat-chip').forEach(chip => {
+        chip.addEventListener('click', () => {
+          selectedTaskCategory = chip.dataset.cat;
+          updateTaskCategoryChips();
+        });
+      });
+
+      function renderTaskFilters(overdueCount = 0) {
+        const badge = document.getElementById('overdue-filter-badge');
+        if (overdueCount > 0) {
+          badge.textContent = overdueCount;
+          badge.classList.remove('hidden');
+        } else {
+          badge.classList.add('hidden');
+        }
+
+        document.querySelectorAll('.task-filter-btn').forEach(btn => {
+          const active = btn.dataset.filter === state.taskFilter;
+          const isOverdueBtn = btn.dataset.filter === 'Overdue';
+          btn.className = `task-filter-btn px-4 py-2 rounded-2xl text-xs font-semibold transition whitespace-nowrap inline-flex items-center gap-1.5 ${
+            active
+              ? (isOverdueBtn
+                  ? 'bg-rose-600 text-white shadow-sm'
+                  : 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-sm')
+              : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700/60'
+          }`;
+        });
+      }
+
+      document.querySelectorAll('.task-filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.taskFilter = btn.dataset.filter;
+          saveState();
+          renderTasks();
+        });
+      });
+
+      function renderTasks() {
+        const overdueTasks = state.tasks.filter(isTaskOverdue);
+        const overdueCount = overdueTasks.length;
+        renderTaskFilters(overdueCount);
+
+        // Overdue Warning Banner
+        const banner = document.getElementById('overdue-banner');
+        const bannerText = document.getElementById('overdue-banner-text');
+        if (overdueCount > 0) {
+          bannerText.textContent = `Warning: ${overdueCount} ${overdueCount === 1 ? 'task' : 'tasks'} missed deadline!`;
+          banner.classList.remove('hidden');
+        } else {
+          banner.classList.add('hidden');
+        }
+
+        const total = state.tasks.length;
+        const done = state.tasks.filter(t => t.completed).length;
+        const pct = total === 0 ? 0 : Math.round((done / total) * 100);
+
+        // Update progress ring
+        const circumference = 2 * Math.PI * 32; // ~201.06
+        const offset = circumference - (pct / 100) * circumference;
+        document.getElementById('tasks-ring').style.strokeDashoffset = offset;
+        document.getElementById('tasks-percent').textContent = `${pct}%`;
+        document.getElementById('tasks-progress-title').textContent = `${done} of ${total} done`;
+
+        const statusEl = document.getElementById('tasks-status-msg');
+        if (total === 0) statusEl.textContent = 'Tap + to add your first task.';
+        else if (overdueCount > 0) statusEl.textContent = `${overdueCount} overdue — tackle those first!`;
+        else if (pct === 100) statusEl.textContent = 'All caught up! Amazing work today.';
+        else if (pct >= 50) statusEl.textContent = 'Great momentum — keep it going!';
+        else statusEl.textContent = 'Small steps lead to big wins.';
+
+        // Filter tasks
+        let filtered;
+        if (state.taskFilter === 'All') {
+          filtered = state.tasks;
+        } else if (state.taskFilter === 'Overdue') {
+          filtered = overdueTasks;
+        } else {
+          filtered = state.tasks.filter(t => t.category === state.taskFilter);
+        }
+
+        const listEl = document.getElementById('task-list');
+        if (filtered.length === 0) {
+          listEl.innerHTML = `
+            <div class="rounded-3xl p-8 text-center bg-white/60 dark:bg-slate-800/40 border border-dashed border-slate-300 dark:border-slate-700">
+              <p class="text-sm font-semibold text-slate-500 dark:text-slate-400">No tasks in ${state.taskFilter}</p>
+              <p class="text-xs text-slate-400 dark:text-slate-500 mt-1">${state.taskFilter === 'Overdue' ? 'Great job staying on schedule!' : 'Tap the + button to add one.'}</p>
+            </div>
+          `;
+          return;
+        }
+
+        listEl.innerHTML = filtered.map(task => {
+          const badgeStyle = TASK_CAT_STYLES[task.category] || TASK_CAT_STYLES.Personal;
+          const overdue = isTaskOverdue(task);
+          const cardTheme = overdue
+            ? 'bg-rose-50/90 dark:bg-rose-950/30 border-rose-300 dark:border-rose-500/50'
+            : 'bg-white dark:bg-slate-800/90 border-slate-200/80 dark:border-slate-700/60';
+
+          let deadlineHtml = '';
+          if (task.deadline) {
+            const formatted = formatDeadlineLabel(task.deadline);
+            if (overdue) {
+              deadlineHtml = `
+                <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
+                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-600 text-white tracking-wide">
+                    ⚠ MISSED DEADLINE
+                  </span>
+                  <span class="text-[11px] font-semibold text-rose-600 dark:text-rose-400">
+                    ${formatOverdueAgo(task.deadline)} (${formatted})
+                  </span>
+                </div>
+              `;
+            } else {
+              deadlineHtml = `
+                <div class="inline-flex items-center gap-1 mt-1.5 text-[11px] font-medium ${task.completed ? 'text-slate-400 dark:text-slate-500 line-through' : 'text-slate-500 dark:text-slate-400'}">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                  </svg>
+                  <span>${formatted}</span>
+                </div>
+              `;
+            }
+          }
+
+          return `
+            <div class="group rounded-2xl p-3.5 border shadow-xs flex items-start gap-3.5 transition-all ${cardTheme}">
+              <button data-toggle-task="${task.id}" aria-label="Toggle task"
+                class="mt-0.5 w-7 h-7 rounded-full flex-shrink-0 flex items-center justify-center border-2 transition-all ${
+                  task.completed
+                    ? 'bg-emerald-500 border-emerald-500 text-white check-pop'
+                    : (overdue ? 'border-rose-400 dark:border-rose-500 hover:border-rose-600' : 'border-slate-300 dark:border-slate-600 hover:border-indigo-500')
+                }">
+                ${task.completed ? '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>' : ''}
+              </button>
+              <div class="flex-1 min-w-0">
+                <p class="text-sm font-semibold truncate transition ${
+                  task.completed ? 'line-through text-slate-400 dark:text-slate-500' : 'text-slate-800 dark:text-slate-100'
+                }">${escapeHtml(task.title)}</p>
+                <div class="flex items-center gap-2 mt-1">
+                  <span class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold ${badgeStyle}">${task.category}</span>
+                </div>
+                ${deadlineHtml}
+              </div>
+              <button data-delete-task="${task.id}" aria-label="Delete task"
+                class="w-9 h-9 rounded-xl text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 flex items-center justify-center transition flex-shrink-0">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                </svg>
+              </button>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Real-time background checker (runs every 10 seconds)
+      function checkDeadlines() {
+        let newlyMissedTask = null;
+        let stateChanged = false;
+
+        state.tasks.forEach(task => {
+          if (isTaskOverdue(task) && !task.overdueNotified) {
+            task.overdueNotified = true;
+            newlyMissedTask = task;
+            stateChanged = true;
+          }
+        });
+
+        if (stateChanged) {
+          saveState();
+          renderTasks();
+          if (newlyMissedTask) {
+            playWarningTone();
+            showToast(`⚠ Deadline Missed: ${newlyMissedTask.title}`, true);
+          }
+        } else if (state.tasks.some(isTaskOverdue)) {
+          // Keep "Xm overdue" labels fresh
+          renderTasks();
+        }
+      }
+
+      document.getElementById('task-list').addEventListener('click', (e) => {
+        const toggleBtn = e.target.closest('[data-toggle-task]');
+        if (toggleBtn) {
+          const id = toggleBtn.dataset.toggleTask;
+          const task = state.tasks.find(t => t.id === id);
+          if (task) {
+            task.completed = !task.completed;
+            saveState();
+            renderTasks();
+          }
+          return;
+        }
+        const delBtn = e.target.closest('[data-delete-task]');
+        if (delBtn) {
+          const id = delBtn.dataset.deleteTask;
+          state.tasks = state.tasks.filter(t => t.id !== id);
+          saveState();
+          renderTasks();
+          showToast('Task removed');
+        }
+      });
+
+      document.getElementById('form-task').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const input = document.getElementById('input-task-title');
+        const deadlineInput = document.getElementById('input-task-deadline');
+        const title = input.value.trim();
+        if (!title) return;
+
+        let deadlineISO = null;
+        if (deadlineInput.value) {
+          const parsed = new Date(deadlineInput.value);
+          if (!isNaN(parsed.getTime())) {
+            deadlineISO = parsed.toISOString();
+          }
+        }
+
+        state.tasks.unshift({
+          id: 't_' + Date.now(),
+          title,
+          category: selectedTaskCategory,
+          completed: false,
+          deadline: deadlineISO,
+          overdueNotified: false
+        });
+        input.value = '';
+        deadlineInput.value = '';
+        saveState();
+        renderTasks();
+        closeAllModals();
+        showToast(deadlineISO ? 'Task added with deadline' : 'Task added');
+      });
+
+      // ============================================================
+      // TAB 2: FOCUS (POMODORO TIMER)
+      // ============================================================
+      let timerMode = 'focus'; // 'focus' | 'break'
+      let presetFocusMin = 25;
+      let presetBreakMin = 5;
+      let totalSeconds = presetFocusMin * 60;
+      let remainingSeconds = totalSeconds;
+      let timerInterval = null;
+      let isRunning = false;
+
+      const TIMER_CIRCUMFERENCE = 2 * Math.PI * 96; // ~603.19
+
+      function playChime() {
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          const ctx = new AudioCtx();
+          const notes = [523.25, 659.25, 783.99]; // C5, E5, G5
+          notes.forEach((freq, i) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, ctx.currentTime + i * 0.14);
+            gain.gain.setValueAtTime(0.001, ctx.currentTime + i * 0.14);
+            gain.gain.exponentialRampToValueAtTime(0.15, ctx.currentTime + i * 0.14 + 0.03);
+            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.14 + 0.55);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(ctx.currentTime + i * 0.14);
+            osc.stop(ctx.currentTime + i * 0.14 + 0.6);
+          });
+        } catch (err) {
+          // Ignore audio errors if blocked
+        }
+      }
+
+      function updateTimerUI() {
+        const mins = Math.floor(remainingSeconds / 60);
+        const secs = remainingSeconds % 60;
+        document.getElementById('timer-display').textContent =
+          `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+
+        const progress = totalSeconds > 0 ? (totalSeconds - remainingSeconds) / totalSeconds : 0;
+        const offset = TIMER_CIRCUMFERENCE * progress;
+        const ring = document.getElementById('timer-ring');
+        ring.style.strokeDashoffset = offset;
+        ring.classList.toggle('stroke-indigo-500', timerMode === 'focus');
+        ring.classList.toggle('stroke-emerald-500', timerMode === 'break');
+
+        document.getElementById('timer-label').textContent =
+          timerMode === 'focus' ? 'Focus Session' : 'Short Break';
+
+        // Mode toggle styling
+        const focusBtn = document.getElementById('mode-focus-btn');
+        const breakBtn = document.getElementById('mode-break-btn');
+        focusBtn.className = `py-2.5 rounded-xl text-xs font-bold transition ${
+          timerMode === 'focus'
+            ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-white shadow-xs'
+            : 'text-slate-500 dark:text-slate-400'
+        }`;
+        breakBtn.className = `py-2.5 rounded-xl text-xs font-bold transition ${
+          timerMode === 'break'
+            ? 'bg-white dark:bg-slate-700 text-emerald-600 dark:text-emerald-300 shadow-xs'
+            : 'text-slate-500 dark:text-slate-400'
+        }`;
+
+        // Preset chips styling
+        document.querySelectorAll('.preset-chip').forEach(chip => {
+          const isCurrent = chip.dataset.preset === `${presetFocusMin}-${presetBreakMin}`;
+          chip.className = `preset-chip px-3.5 py-1.5 rounded-full text-xs font-semibold transition ${
+            isCurrent
+              ? 'bg-indigo-100 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300'
+              : 'bg-slate-100 dark:bg-slate-700/60 text-slate-500 dark:text-slate-400'
+          }`;
+        });
+
+        // Play/Pause button
+        document.getElementById('icon-play').classList.toggle('hidden', isRunning);
+        document.getElementById('icon-pause').classList.toggle('hidden', !isRunning);
+        document.getElementById('timer-toggle-text').textContent = isRunning
+          ? 'Pause'
+          : (timerMode === 'focus' ? 'Start Focus' : 'Start Break');
+
+        // Daily stats
+        document.getElementById('focus-sessions-count').textContent = state.focus.sessionsToday;
+        document.getElementById('focus-minutes-count').textContent = `${state.focus.minutesToday} min`;
+      }
+
+      function stopTimer() {
+        clearInterval(timerInterval);
+        timerInterval = null;
+        isRunning = false;
+      }
+
+      function resetTimer() {
+        stopTimer();
+        totalSeconds = (timerMode === 'focus' ? presetFocusMin : presetBreakMin) * 60;
+        remainingSeconds = totalSeconds;
+        updateTimerUI();
+      }
+
+      function toggleTimer() {
+        if (isRunning) {
+          stopTimer();
+          updateTimerUI();
+          return;
+        }
+        isRunning = true;
+        updateTimerUI();
+        timerInterval = setInterval(() => {
+          remainingSeconds--;
+          if (remainingSeconds <= 0) {
+            stopTimer();
+            remainingSeconds = 0;
+            playChime();
+            if (timerMode === 'focus') {
+              state.focus.sessionsToday += 1;
+              state.focus.minutesToday += presetFocusMin;
+              saveState();
+              showToast(`Focus complete! +${presetFocusMin} min`);
+            } else {
+              showToast('Break finished — ready to focus?');
+            }
+          }
+          updateTimerUI();
+        }, 1000);
+      }
+
+      document.getElementById('timer-toggle-btn').addEventListener('click', toggleTimer);
+      document.getElementById('timer-reset-btn').addEventListener('click', resetTimer);
+
+      document.getElementById('mode-focus-btn').addEventListener('click', () => {
+        timerMode = 'focus';
+        resetTimer();
+      });
+
+      document.getElementById('mode-break-btn').addEventListener('click', () => {
+        timerMode = 'break';
+        resetTimer();
+      });
+
+      document.querySelectorAll('.preset-chip').forEach(chip => {
+        chip.addEventListener('click', () => {
+          const [f, b] = chip.dataset.preset.split('-').map(Number);
+          presetFocusMin = f;
+          presetBreakMin = b;
+          resetTimer();
+        });
+      });
+
+      // ============================================================
+      // TAB 3: BUDGET (£ GBP)
+      // ============================================================
+      const EXPENSE_META = {
+        Food: { icon: '☕', color: 'bg-amber-500', badge: 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300' },
+        Transit: { icon: '🚇', color: 'bg-sky-500', badge: 'bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300' },
+        Groceries: { icon: '🛒', color: 'bg-emerald-500', badge: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300' },
+        Other: { icon: '✨', color: 'bg-violet-500', badge: 'bg-violet-100 text-violet-700 dark:bg-violet-500/20 dark:text-violet-300' }
+      };
+
+      let selectedExpenseCategory = 'Food';
+
+      function updateExpenseCategoryChips() {
+        document.querySelectorAll('.expense-cat-chip').forEach(chip => {
+          const active = chip.dataset.cat === selectedExpenseCategory;
+          chip.className = `expense-cat-chip py-2.5 rounded-2xl text-xs font-semibold border transition ${
+            active
+              ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
+              : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-transparent'
+          }`;
+        });
+      }
+
+      document.querySelectorAll('.expense-cat-chip').forEach(chip => {
+        chip.addEventListener('click', () => {
+          selectedExpenseCategory = chip.dataset.cat;
+          updateExpenseCategoryChips();
+        });
+      });
+
+      function renderBudget() {
+        const totalSpent = state.expenses.reduce((sum, e) => sum + Number(e.amount), 0);
+        const limit = Math.max(1, Number(state.budgetLimit) || 120);
+        const remaining = limit - totalSpent;
+        const pct = Math.round((totalSpent / limit) * 100);
+
+        document.getElementById('budget-spent').textContent = `£${totalSpent.toFixed(2)}`;
+        document.getElementById('budget-target-label').textContent = `of £${limit.toFixed(2)}`;
+        document.getElementById('budget-percent').textContent = `${pct}%`;
+
+        const remEl = document.getElementById('budget-remaining');
+        if (remaining >= 0) {
+          remEl.textContent = `£${remaining.toFixed(2)} remaining`;
+          remEl.className = 'text-slate-600 dark:text-slate-300 tabular-nums';
+        } else {
+          remEl.textContent = `£${Math.abs(remaining).toFixed(2)} over budget`;
+          remEl.className = 'text-rose-500 font-semibold tabular-nums';
+        }
+
+        // Progress bar color thresholds
+        const bar = document.getElementById('budget-progress-bar');
+        bar.style.width = `${Math.min(100, pct)}%`;
+        bar.classList.remove('bg-emerald-500', 'bg-amber-500', 'bg-rose-500');
+        if (pct >= 95) bar.classList.add('bg-rose-500');
+        else if (pct >= 75) bar.classList.add('bg-amber-500');
+        else bar.classList.add('bg-emerald-500');
+
+        // Category breakdown
+        const breakdownEl = document.getElementById('budget-breakdown');
+        const categories = ['Food', 'Transit', 'Groceries', 'Other'];
+        breakdownEl.innerHTML = categories.map(cat => {
+          const catSum = state.expenses
+            .filter(e => e.category === cat)
+            .reduce((s, e) => s + Number(e.amount), 0);
+          const catPct = totalSpent > 0 ? Math.round((catSum / totalSpent) * 100) : 0;
+          const meta = EXPENSE_META[cat];
+          return `
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-semibold text-slate-700 dark:text-slate-200">${meta.icon} ${cat}</span>
+                <span class="font-bold text-slate-900 dark:text-white tabular-nums">£${catSum.toFixed(2)}</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-700/80 overflow-hidden">
+                <div class="h-full rounded-full ${meta.color} transition-all duration-500" style="width: ${catPct}%"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        // Recent expenses list
+        const listEl = document.getElementById('expense-list');
+        if (state.expenses.length === 0) {
+          listEl.innerHTML = `
+            <div class="rounded-3xl p-8 text-center bg-white/60 dark:bg-slate-800/40 border border-dashed border-slate-300 dark:border-slate-700">
+              <p class="text-sm font-semibold text-slate-500 dark:text-slate-400">No expenses logged yet</p>
+              <p class="text-xs text-slate-400 dark:text-slate-500 mt-1">Tap the + button to log spending.</p>
+            </div>
+          `;
+          return;
+        }
+
+        listEl.innerHTML = state.expenses.map(exp => {
+          const meta = EXPENSE_META[exp.category] || EXPENSE_META.Other;
+          return `
+            <div class="rounded-2xl p-3.5 bg-white dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700/60 shadow-xs flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl ${meta.badge} flex items-center justify-center text-lg flex-shrink-0">
+                ${meta.icon}
+              </div>
+              <div class="flex-1 min-w-0">
+                <p class="text-sm font-semibold text-slate-800 dark:text-slate-100 truncate">${escapeHtml(exp.desc)}</p>
+                <p class="text-[11px] text-slate-400 dark:text-slate-500">${exp.category} • ${exp.time}</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="text-sm font-bold text-slate-900 dark:text-white tabular-nums">-£${Number(exp.amount).toFixed(2)}</span>
+                <button data-delete-expense="${exp.id}" aria-label="Delete expense"
+                  class="w-8 h-8 rounded-xl text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 flex items-center justify-center transition">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      document.getElementById('expense-list').addEventListener('click', (e) => {
+        const delBtn = e.target.closest('[data-delete-expense]');
+        if (delBtn) {
+          const id = delBtn.dataset.deleteExpense;
+          state.expenses = state.expenses.filter(exp => exp.id !== id);
+          saveState();
+          renderBudget();
+          showToast('Expense deleted');
+        }
+      });
+
+      document.getElementById('form-expense').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const amountInput = document.getElementById('input-expense-amount');
+        const descInput = document.getElementById('input-expense-desc');
+        const amount = parseFloat(amountInput.value);
+        const desc = descInput.value.trim();
+        if (!amount || amount <= 0 || !desc) return;
+
+        const now = new Date();
+        const timeStr = `Today, ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+        state.expenses.unshift({
+          id: 'e_' + Date.now(),
+          desc,
+          amount,
+          category: selectedExpenseCategory,
+          time: timeStr
+        });
+
+        amountInput.value = '';
+        descInput.value = '';
+        saveState();
+        renderBudget();
+        closeAllModals();
+        showToast(`Logged £${amount.toFixed(2)}`);
+      });
+
+      document.getElementById('edit-budget-btn').addEventListener('click', () => {
+        const input = document.getElementById('input-budget-target');
+        input.value = state.budgetLimit;
+        openModal('modal-budget-target');
+        setTimeout(() => input.focus(), 100);
+      });
+
+      document.getElementById('form-budget-target').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const val = parseFloat(document.getElementById('input-budget-target').value);
+        if (!val || val < 10) return;
+        state.budgetLimit = val;
+        saveState();
+        renderBudget();
+        closeAllModals();
+        showToast(`Weekly limit set to £${val.toFixed(2)}`);
+      });
+
+      // ---------- Utility: HTML Escaping ----------
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      // ---------- Initialize App ----------
+      function init() {
+        formatDateHeader();
+        applyTheme();
+        updateTaskCategoryChips();
+        updateExpenseCategoryChips();
+        renderTasks();
+        updateTimerUI();
+        renderBudget();
+        switchTab(state.activeTab || 'tasks');
+        // Check for newly missed deadlines every 10 seconds
+        setInterval(checkDeadlines, 10000);
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
